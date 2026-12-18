@@ -53,13 +53,11 @@ textarea{min-height:65px}button.primary{background:var(--blue);color:white;borde
 <div><label>Categoria</label><select id="type"><option>DVD</option><option>Blu-ray</option><option>4K UHD</option><option>CD</option><option>Vinil</option><option>Outro</option></select></div>
 <div><label>Estado do artigo</label><select id="condition"><option>Muito bom</option><option>Bom</option><option>Razoável</option><option>Danificado</option><option>Por verificar</option></select></div>
 <div class="full"><label>Fotografia da capa</label>
-<div class="actions" style="margin-top:6px">
-<button class="secondary" type="button" id="chooseGallery">🖼️ Escolher da galeria</button>
-<button class="secondary" type="button" id="takePhoto">📷 Tirar fotografia</button>
-</div>
-<input id="galleryFile" type="file" accept="image/*" class="hidden">
+<div class="actions" style="margin-top:0"><button class="secondary" type="button" id="takePhoto">📷 Tirar fotografia</button><button class="secondary" type="button" id="chooseGallery">🖼️ Escolher da galeria</button></div>
 <input id="cameraFile" type="file" accept="image/*" capture="environment" class="hidden">
-<div id="previewWrap" class="muted" style="margin-top:8px">Ainda sem fotografia.</div></div>
+<input id="galleryFile" type="file" accept="image/*" class="hidden">
+<div id="previewWrap" class="muted" style="margin-top:8px">Ainda sem fotografia.</div>
+<small class="muted">Podes fotografar a capa diretamente ou escolher uma imagem já guardada na galeria.</small></div>
 <div><label>Data de compra</label><input id="buyDate" type="date"></div>
 <div><label>Valor de compra (€)</label><input id="buyPrice" type="number" min="0" step="0.01" placeholder="0,00"></div>
 <div><label>Data de venda</label><input id="sellDate" type="date"></div>
@@ -87,12 +85,12 @@ function go(id){document.querySelectorAll('main section').forEach(x=>x.classList
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function previewProfit(){let v=$('sellPrice').value;if(v!=='')$('profitPreview').textContent=euro(+v-(+$('buyPrice').value||0)-(+$('fees').value||0));else $('profitPreview').textContent='Ainda não vendido'}
 ['sellPrice','buyPrice','fees'].forEach(id=>$(id).oninput=previewProfit);
-$('chooseGallery').onclick=()=>$('galleryFile').click();
 $('takePhoto').onclick=()=>$('cameraFile').click();
+$('chooseGallery').onclick=()=>$('galleryFile').click();
 async function loadCover(e){let f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){alert('Escolhe um ficheiro de imagem.');return}try{coverData=await new Promise((resolve,reject)=>{let im=new Image(),url=URL.createObjectURL(f);im.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.78))};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Imagem inválida'))};im.src=url});$('previewWrap').innerHTML='<img class="preview" src="'+coverData+'" alt="Capa selecionada">'}catch{alert('Não foi possível abrir esta imagem. Tenta outra fotografia.')}finally{e.target.value=''}}
-$('galleryFile').onchange=loadCover;
 $('cameraFile').onchange=loadCover;
-function reset(){ $('itemForm').reset();$('id').value='';$('fees').value='0';$('formTitle').textContent='Adicionar à coleção';coverData='';$('galleryFile').value='';$('cameraFile').value='';$('previewWrap').textContent='Ainda sem fotografia.';$('profitPreview').textContent='—'}
+$('galleryFile').onchange=loadCover;
+function reset(){ $('itemForm').reset();$('id').value='';$('fees').value='0';$('formTitle').textContent='Adicionar à coleção';coverData='';$('cameraFile').value='';$('galleryFile').value='';$('previewWrap').textContent='Ainda sem fotografia.';$('profitPreview').textContent='—'}
 $('clear').onclick=reset;
 $('itemForm').onsubmit=e=>{e.preventDefault();let id=$('id').value||crypto.randomUUID(),old=db.find(x=>x.id===id);let obj={id,title:$('title').value.trim(),type:$('type').value,condition:$('condition').value,cover:coverData||(old?.cover||''),buyDate:$('buyDate').value,buyPrice:+$('buyPrice').value||0,sellDate:$('sellDate').value,sellPrice:$('sellPrice').value===''?null:+$('sellPrice').value,fees:+$('fees').value||0,location:$('location').value,notes:$('notes').value};let ix=db.findIndex(x=>x.id===id);if(ix>=0)db[ix]=obj;else db.unshift(obj);save();reset();go('collection')};
 function edit(id){let x=db.find(a=>a.id===id);if(!x)return;$('id').value=x.id;$('title').value=x.title;$('type').value=x.type;$('condition').value=x.condition;$('buyDate').value=x.buyDate;$('buyPrice').value=x.buyPrice;$('sellDate').value=x.sellDate;$('sellPrice').value=x.sellPrice??'';$('fees').value=x.fees;$('location').value=x.location;$('notes').value=x.notes;coverData=x.cover||'';$('previewWrap').innerHTML=coverData?'<img class="preview" src="'+coverData+'" alt="Capa do artigo">':'Ainda sem fotografia.';$('formTitle').textContent='Editar artigo';previewProfit();go('form')}
